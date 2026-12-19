@@ -1,0 +1,8 @@
+Django>=4.2,<6.0
+opencv-python-headless>=4.8
+numpy>=1.24
+Pillow>=10.0
+pytesseract>=0.3.10
+
+# Optional deep-learning OCR backend (large download, pulls in PyTorch):
+easyocr>=1.7

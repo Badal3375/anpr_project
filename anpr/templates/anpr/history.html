@@ -1,0 +1,43 @@
+{% extends "anpr/base.html" %}
+{% block title %}History · Plate Reader{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>History</h1>
+  <a class="btn" href="{% url 'anpr:export' %}?{{ query }}">Download CSV</a>
+</div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search plate or note" aria-label="Search plate or note">
+  <select name="filter" aria-label="Filter">
+    <option value="" {% if not filter %}selected{% endif %}>All photos</option>
+    <option value="read" {% if filter == 'read' %}selected{% endif %}>Plate read</option>
+    <option value="unverified" {% if filter == 'unverified' %}selected{% endif %}>Needs checking</option>
+    <option value="missed" {% if filter == 'missed' %}selected{% endif %}>No plate found</option>
+    <option value="watchlist" {% if filter == 'watchlist' %}selected{% endif %}>Watchlist hits</option>
+  </select>
+  <button class="btn btn--primary" type="submit">Apply</button>
+</form>
+
+{% if page.object_list %}
+<ul class="rows">
+  {% for r in page.object_list %}
+  <li>
+    <a class="row" href="{% url 'anpr:detail' r.pk %}">
+      <img class="row__img" src="{{ r.image.url }}" alt="" loading="lazy">
+      {% include "anpr/_plate.html" with text=r.plate_text hit=r.watchlist_hit %}
+      <span class="muted row__meta">{{ r.created_at|date:"d M Y, H:i" }} · {{ r.get_source_display }}</span>
+      <span class="muted row__conf">{% if r.detected %}{% widthratio r.confidence 1 100 %}%{% endif %}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}">Newer</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">Older</a>{% else %}<span></span>{% endif %}
+</nav>
+{% else %}
+<p class="empty">No records match. Clear the search or <a href="{% url 'anpr:index' %}">read a new plate</a>.</p>
+{% endif %}
+{% endblock %}

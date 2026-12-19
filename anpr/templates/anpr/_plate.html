@@ -1,0 +1,1 @@
+{% load anpr_extras %}{% if text %}<span class="plate{% if hit %} plate--alert{% endif %}{% if big %} plate--big{% endif %}"><span class="plate__text">{{ text|plate_display }}</span></span>{% else %}<span class="plate plate--empty"><span class="plate__text">No plate</span></span>{% endif %}

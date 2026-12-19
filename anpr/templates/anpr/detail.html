@@ -1,0 +1,70 @@
+{% extends "anpr/base.html" %}
+{% load anpr_extras %}
+{% block title %}{{ record.plate_text|default:"No plate" }} · Plate Reader{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>{% include "anpr/_plate.html" with text=record.plate_text hit=record.watchlist_hit big=True %}</h1>
+  <a href="{% url 'anpr:history' %}">Back to history</a>
+</div>
+
+{% if record.watchlist_hit %}<p class="alert">This plate is on the watchlist.</p>{% endif %}
+{% if record.detected and not record.valid_format %}<p class="notice">The text does not match the expected plate format. Compare it with the photo and correct it below if needed.</p>{% endif %}
+{% if not record.detected %}<p class="notice">No plate could be read. You can type it in below if you can see it in the photo.</p>{% endif %}
+
+<div class="compare">
+  <figure>
+    <img src="{% if record.annotated_image %}{{ record.annotated_image.url }}{% else %}{{ record.image.url }}{% endif %}" alt="Photo with the detected plate outlined">
+    <figcaption>Detected plate</figcaption>
+  </figure>
+  <figure>
+    <img src="{{ record.image.url }}" alt="Original photo">
+    <figcaption>Original photo</figcaption>
+  </figure>
+</div>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Details</h2>
+    <dl class="facts">
+      <dt>Confidence</dt><dd>{% if record.detected %}{{ record.confidence|percent }}{% else %}–{% endif %}</dd>
+      <dt>Format</dt><dd>{% if record.valid_format %}Matches expected format{% elif record.detected %}Does not match{% else %}–{% endif %}</dd>
+      <dt>Source</dt><dd>{{ record.get_source_display }}</dd>
+      <dt>Read at</dt><dd>{{ record.created_at|date:"d M Y, H:i:s" }}</dd>
+      <dt>Processing time</dt><dd>{{ record.processing_ms }} ms</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Correct or annotate</h2>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn--primary" type="submit">Save changes</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Watchlist</h2>
+    {% if record.plate_text %}
+      {% if on_watchlist %}
+        <p>This plate is on the active watchlist. <a href="{% url 'anpr:watchlist' %}">Manage watchlist</a></p>
+      {% else %}
+        <form method="post" action="{% url 'anpr:watchlist' %}" class="stack">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <input type="hidden" name="plate_text" value="{{ record.plate_text }}">
+          <label>Reason {{ watchlist_form.reason }}</label>
+          <button class="btn" type="submit">Add {{ record.plate_text }} to watchlist</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <p class="muted">Enter a plate number first.</p>
+    {% endif %}
+    <hr>
+    <form method="post" action="{% url 'anpr:delete' record.pk %}" onsubmit="return confirm('Delete this record and its photos?');">
+      {% csrf_token %}
+      <button class="btn btn--danger" type="submit">Delete record</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

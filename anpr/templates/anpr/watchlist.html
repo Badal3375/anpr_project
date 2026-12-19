@@ -1,0 +1,30 @@
+{% extends "anpr/base.html" %}
+{% block title %}Watchlist · Plate Reader{% endblock %}
+{% block content %}
+<h1>Watchlist</h1>
+<p class="lede">Reads that match an active entry are flagged in red everywhere in the app.</p>
+
+<form class="filters" method="post">
+  {% csrf_token %}
+  <input type="text" name="plate_text" placeholder="Plate number" aria-label="Plate number" required maxlength="20" autocomplete="off">
+  <input type="text" name="reason" placeholder="Reason (optional)" aria-label="Reason" maxlength="200">
+  <button class="btn btn--primary" type="submit">Add to watchlist</button>
+</form>
+
+{% if entries %}
+<ul class="rows">
+  {% for e in entries %}
+  <li class="row row--static">
+    {% include "anpr/_plate.html" with text=e.plate_text hit=e.active %}
+    <span class="row__meta">{{ e.reason|default:"No reason given" }}{% if not e.active %} <span class="muted">(paused)</span>{% endif %}</span>
+    <span class="row__actions">
+      <form method="post" action="{% url 'anpr:watchlist_toggle' e.pk %}">{% csrf_token %}<button class="btn btn--small" type="submit">{% if e.active %}Pause{% else %}Resume{% endif %}</button></form>
+      <form method="post" action="{% url 'anpr:watchlist_delete' e.pk %}" onsubmit="return confirm('Remove {{ e.plate_text }}?');">{% csrf_token %}<button class="btn btn--small btn--danger" type="submit">Remove</button></form>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">The watchlist is empty. Add a plate above.</p>
+{% endif %}
+{% endblock %}

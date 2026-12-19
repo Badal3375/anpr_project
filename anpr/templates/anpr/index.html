@@ -1,0 +1,82 @@
+{% extends "anpr/base.html" %}
+{% load static anpr_extras %}
+{% block content %}
+<section class="read">
+  <div class="panel read__input">
+    <h1>Read a number plate</h1>
+    <p class="lede">Upload one or more photos. The plate is located, straightened and read automatically.</p>
+
+    <form id="read-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="source" id="source" value="upload">
+      <label class="drop" id="drop" for="image">
+        <input type="file" id="image" name="image" accept="image/*" multiple>
+        <span class="drop__title" id="drop-title">Choose photos or drop them here</span>
+        <span class="drop__hint">JPG, PNG or WebP, up to {{ max_mb }} MB each</span>
+      </label>
+      <div class="actions">
+        <button class="btn btn--primary" type="submit" id="submit">Read plate</button>
+        <button class="btn" type="button" id="camera-open">Use camera</button>
+      </div>
+    </form>
+
+    <div class="camera" id="camera" hidden>
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas" hidden></canvas>
+      <div class="actions">
+        <button class="btn btn--primary" type="button" id="snap">Capture and read</button>
+        <button class="btn" type="button" id="camera-close">Close camera</button>
+      </div>
+      <p class="camera__err" id="camera-err" hidden></p>
+    </div>
+  </div>
+
+  <div class="panel read__latest">
+    <h2>Latest read</h2>
+    {% if latest %}
+      <a class="latest" href="{% url 'anpr:detail' latest.pk %}">
+        <img src="{% if latest.annotated_image %}{{ latest.annotated_image.url }}{% else %}{{ latest.image.url }}{% endif %}" alt="Annotated photo of the latest read">
+      </a>
+      <div class="latest__row">
+        {% include "anpr/_plate.html" with text=latest.plate_text hit=latest.watchlist_hit big=True %}
+        <span class="muted">{{ latest.created_at|timesince }} ago{% if latest.detected %} · {{ latest.confidence|percent }} sure{% endif %}</span>
+      </div>
+      {% if latest.watchlist_hit %}<p class="alert">This plate is on the watchlist.</p>{% endif %}
+    {% else %}
+      <p class="empty">Nothing read yet. Upload a photo to see the result here.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="figures" aria-label="Totals">
+  <div><strong>{{ stats.total }}</strong><span>photos processed</span></div>
+  <div><strong>{{ stats.read }}</strong><span>plates read</span></div>
+  <div><strong>{{ stats.today }}</strong><span>today</span></div>
+  <div class="{% if stats.hits %}figures__alert{% endif %}"><strong>{{ stats.hits }}</strong><span>watchlist hits</span></div>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Recent reads</h2>
+    <a href="{% url 'anpr:history' %}">See all history</a>
+  </div>
+  {% if recent %}
+  <ul class="rows">
+    {% for r in recent %}
+    <li>
+      <a class="row" href="{% url 'anpr:detail' r.pk %}">
+        <img class="row__img" src="{{ r.image.url }}" alt="" loading="lazy">
+        {% include "anpr/_plate.html" with text=r.plate_text hit=r.watchlist_hit %}
+        <span class="muted row__meta">{{ r.created_at|date:"d M, H:i" }}</span>
+        <span class="muted row__conf">{% if r.detected %}{{ r.confidence|percent }}{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">Reads will be listed here.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'anpr/app.js' %}"></script>{% endblock %}
